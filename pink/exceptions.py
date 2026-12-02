@@ -5,6 +5,7 @@
 
 """Exceptions specific to Pink."""
 
+import numpy as np
 import qpsolvers
 
 
@@ -34,8 +35,42 @@ class FrameNotFound(PinkError):
         super().__init__(self.message)
 
 
+class FrameNotVertical(PinkError):
+    """Exception raised when a frame's z axis is not along the vertical.
+
+    Attributes:
+        frame: Name of the frame.
+        tilt: Angle between the frame's z axis and the upward vertical, in
+            radians.
+        max_tilt: Largest allowed angle, in radians.
+    """
+
+    def __init__(self, frame: str, tilt: float, max_tilt: float) -> None:
+        """Create exception.
+
+        Args:
+            frame: Name of the frame.
+            tilt: Angle between the frame's z axis and the upward vertical,
+                in radians.
+            max_tilt: Largest allowed angle, in radians.
+        """
+        self.frame = frame
+        self.tilt = tilt
+        self.max_tilt = max_tilt
+        self.message = (
+            f'The z axis of frame "{frame}" is tilted '
+            f"{np.rad2deg(tilt):.1f} degrees from the upward vertical, more "
+            f"than the {np.rad2deg(max_tilt):.1f} degrees allowed"
+        )
+        super().__init__(self.message)
+
+
 class InvalidCollisionPairs(PinkError):
     """IF the number of collision pairs is invalid."""
+
+
+class LimitDefinitionError(PinkError):
+    """Exception raised when a limit definition is ill-formed."""
 
 
 class NegativeMinimumDistance(PinkError):

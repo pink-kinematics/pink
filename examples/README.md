@@ -8,6 +8,7 @@ The following examples include *tasks* and *limits*:
 - [Humanoid: Draco 3](#humanoid-draco-3)
 - [Inverse kinematics of a UR10 arm](#inverse-kinematics-of-a-ur10-arm)
 - [Manipulability](#manipulability)
+- [Mobile: RB-Y1 support polygon](#mobile-rb-y1-support-polygon)
 - [Mobile: Stretch](#mobile-stretch)
 - [Wheeled biped: Upkie](#wheeled-biped-upkie)
 
@@ -80,6 +81,23 @@ Two examples demonstrate the `ManipulabilityTask`:
 
 - **Planar 2-DOF**: A simple planar robot arm moving in the XY-plane, with interactive Viser sliders to tune manipulability rate and damping in real-time.
 - **Panda comparison**: Side-by-side comparison of two Panda arms tracking the same end-effector target: one with `ManipulabilityTask` optimization (full opacity) and one without (gray, 50% opacity).
+
+## Mobile: RB-Y1 support polygon
+
+Two RB-Y1 mobile manipulators reach for a target that moves out in front of them. The robot without a limit leans until its center of mass leaves the support polygon, so a real robot would tip over. The robot with a `SupportPolygonLimit` keeps its center of mass inside the polygon and falls short of the target instead.
+
+| Task | Position cost | Orientation cost |
+|------|---------------|------------------|
+| Mobile base | 100 | 100 |
+| Left hand | 1 | 0 |
+| Right hand | 1 | 0 |
+| Posture | $10^{-2}$ | |
+
+| Limit | Robot without limit | Robot with limit |
+|-------|---------------------|------------------|
+| Configuration | ✓ | ✓ |
+| Velocity | ✓ | ✓ |
+| Support polygon (margin 5 cm) | | ✓ |
 
 ## Mobile: Stretch
 

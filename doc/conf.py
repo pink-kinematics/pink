@@ -245,6 +245,7 @@ intersphinx_mapping = {
 nitpicky = True
 
 nitpick_ignore = [
+    ("py:class", "pinocchio.pinocchio_pywrap_default.Model"),
     ("py:class", "pinocchio.pinocchio_pywrap_default.SE3"),
     ("py:data", "typing.Optional"),
     ("py:data", "typing.Tuple"),

@@ -1,5 +1,5 @@
 version = 1
-revision = 2
+revision = 3
 requires-python = ">=3.10"
 resolution-markers = [
     "python_full_version >= '3.11'",
@@ -535,6 +535,8 @@ dependencies = [
     { name = "numpy", version = "2.3.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
     { name = "pin" },
     { name = "qpsolvers" },
+    { name = "scipy", version = "1.15.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+    { name = "scipy", version = "1.16.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
     { name = "typing-extensions" },
 ]
 
@@ -544,6 +546,7 @@ requires-dist = [
     { name = "numpy", specifier = ">=1.19.0" },
     { name = "pin", specifier = ">=2.6.3" },
     { name = "qpsolvers", specifier = ">=4.3.1" },
+    { name = "scipy", specifier = ">=1.2.0" },
     { name = "typing-extensions" },
 ]
 
