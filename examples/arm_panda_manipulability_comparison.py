@@ -3,7 +3,7 @@
 #
 # /// script
 # dependencies = ["daqp", "loop-rate-limiters", "viser", "pin-pink",
-# "qpsolvers", "robot_descriptions"]
+# "pycollada", "qpsolvers", "robot_descriptions"]
 # ///
 
 """Manipulability comparison example: two Panda IK solutions side-by-side.
@@ -229,9 +229,12 @@ if __name__ == "__main__":
 
     ghost_color = [0.8, 0.8, 0.8, 0.5]  # gray with 50% opacity
 
-    def _patched_add_mesh_from_path(self, name, mesh_path, color):
+    def _patched_add_mesh_from_path(
+        self, name, mesh_path, color, scale=(1.0, 1.0, 1.0)
+    ):
         """Load mesh and apply color override even for .dae files."""
         mesh = trimesh.load_mesh(mesh_path, force="mesh")
+        mesh.apply_scale(scale)
         return self.viewer.scene.add_mesh_simple(
             name,
             mesh.vertices,
