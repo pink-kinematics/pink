@@ -5,6 +5,7 @@
 #
 # /// script
 # dependencies = ["daqp", "loop-rate-limiters", "pin-pink", "meshcat",
+# "meshcat-shapes",
 # "qpsolvers", "robot_descriptions"]
 # ///
 

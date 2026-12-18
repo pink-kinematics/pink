@@ -4,7 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # /// script
-# dependencies = ["daqp", "loop-rate-limiters", "meshcat", "pin-pink",
+# dependencies = ["daqp", "loop-rate-limiters", "matplotlib", "meshcat", "pin-pink",
+# "meshcat-shapes",
 # "qpsolvers", "robot_descriptions", "xacrodoc"]
 # ///
 

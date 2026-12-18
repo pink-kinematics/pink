@@ -7,6 +7,7 @@
 # dependencies = [
 #     "daqp",
 #     "meshcat",
+#     "meshcat-shapes",
 #     "pin-pink",
 #     "qpsolvers",
 #     "robot_descriptions",

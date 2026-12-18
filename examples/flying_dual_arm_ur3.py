@@ -5,6 +5,7 @@
 #
 # /// script
 # dependencies = ["daqp", "loop-rate-limiters", "meshcat", "pin-pink",
+# "meshcat-shapes",
 # "qpsolvers", "robot_descriptions", "xacrodoc"]
 # ///
 
@@ -63,7 +64,7 @@ def create_floating_base(
     box_placement.translation = np.array(
         [-0.0 * width, -0.0 * height, -0.5 * depth]
     )
-    geom_obj = pin.GeometryObject("box", joint_id, box, box_placement)
+    geom_obj = pin.GeometryObject("box", joint_id, box_placement, box)
     geom_obj.meshColor = np.array([0.9, 0.8, 0.6, 1.0])
     visual_model.addGeometryObject(geom_obj)
     return model, visual_model

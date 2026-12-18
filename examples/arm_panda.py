@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # dependencies = ["daqp", "loop-rate-limiters", "viser", "pin-pink",
-# "qpsolvers", "robot_descriptions"]
+# "pycollada", "qpsolvers", "robot_descriptions"]
 # ///
 
 """Example of a 7-dof robot manipulator and viser visualizer to tune the different task costs."""
