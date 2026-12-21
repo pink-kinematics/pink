@@ -6,13 +6,14 @@
 """Tests that should pass for all barriers."""
 
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 import pinocchio as pin
 from robot_descriptions.loaders.pinocchio import load_robot_description
 
 from pink import Configuration
-from pink.barriers import PositionBarrier
+from pink.barriers import BodySphericalBarrier, PositionBarrier
 
 
 class TestBarrier(unittest.TestCase):
@@ -113,3 +114,75 @@ class TestBarrier(unittest.TestCase):
         self.conf.update(self.conf.q + 1.0)
         barrier.compute_qp_inequalities(self.conf)
         self.assertTrue(np.allclose(barrier._Barrier__q_cache, self.conf.q))
+
+
+class TestBarrierCache(unittest.TestCase):
+    """Tests for cache invalidation after configuration updates."""
+
+    def setUp(self):
+        """Create a sliding frame without external robot descriptions."""
+        model = pin.Model()
+        joint_id = model.addJoint(
+            0, pin.JointModelPX(), pin.SE3.Identity(), "slider"
+        )
+        model.addFrame(
+            pin.Frame(
+                "tool", joint_id, 0, pin.SE3.Identity(), pin.FrameType.OP_FRAME
+            )
+        )
+        self.configuration = Configuration(
+            model, model.createData(), np.array([1.0])
+        )
+
+    def test_inequalities_refresh_after_small_update(self):
+        """A small step across a position bound must update its sign."""
+        barrier = PositionBarrier(
+            "tool", indices=[0], p_max=np.array([1.000002])
+        )
+        _, initial_bound = barrier.compute_qp_inequalities(self.configuration)
+        self.assertGreater(initial_bound[0], 0.0)
+
+        self.configuration.update(np.array([1.000004]))
+        _, updated_bound = barrier.compute_qp_inequalities(self.configuration)
+
+        self.assertLess(updated_bound[0], 0.0)
+        np.testing.assert_allclose(
+            updated_bound,
+            barrier.compute_barrier(self.configuration),
+            rtol=1e-12,
+            atol=1e-12,
+        )
+
+    def test_objective_refreshes_after_small_update(self):
+        """A small step must refresh the Jacobian-dependent penalty."""
+        barrier = BodySphericalBarrier(
+            ("universe", "tool"), d_min=0.5, safe_displacement_gain=1.0
+        )
+        barrier.compute_qp_objective(self.configuration)
+
+        self.configuration.update(np.array([1.000004]))
+        hessian, _ = barrier.compute_qp_objective(self.configuration)
+
+        expected = 1.0 / (4.0 * self.configuration.q[0] ** 2)
+        np.testing.assert_allclose(
+            hessian, [[expected]], rtol=1e-12, atol=1e-12
+        )
+
+    def test_unchanged_configuration_reuses_cache(self):
+        """Both QP terms reuse evaluations for an identical configuration."""
+        barrier = PositionBarrier("tool", indices=[0], p_max=np.array([2.0]))
+        with (
+            patch.object(
+                barrier, "compute_jacobian", wraps=barrier.compute_jacobian
+            ) as jacobian,
+            patch.object(
+                barrier, "compute_barrier", wraps=barrier.compute_barrier
+            ) as value,
+        ):
+            barrier.compute_qp_objective(self.configuration)
+            self.configuration.update(self.configuration.q.copy())
+            barrier.compute_qp_inequalities(self.configuration)
+            barrier.compute_qp_objective(self.configuration)
+
+        jacobian.assert_called_once()
+        value.assert_called_once()

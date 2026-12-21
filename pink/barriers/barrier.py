@@ -182,7 +182,7 @@ class Barrier(abc.ABC):
             self.__q_cache is None
             or self.__jac_cache is None
             or self.__barrier_cache is None
-        ) or not np.allclose(self.__q_cache, configuration.q):
+        ) or not np.array_equal(self.__q_cache, configuration.q):
             self.__q_cache = configuration.q
             self.__jac_cache = self.compute_jacobian(configuration)
             self.__barrier_cache = self.compute_barrier(configuration)
@@ -237,7 +237,7 @@ class Barrier(abc.ABC):
             self.__q_cache is None
             or self.__jac_cache is None
             or self.__barrier_cache is None
-            or not np.allclose(self.__q_cache, configuration.q)
+            or not np.array_equal(self.__q_cache, configuration.q)
         ):
             self.__q_cache = configuration.q
             self.__jac_cache = self.compute_jacobian(configuration)
