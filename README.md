@@ -179,6 +179,8 @@ Pink implements differential inverse kinematics, a first-order algorithm that co
 
 Install the library and use it! Report bugs in the [issue tracker](https://github.com/pink-kinematics/pink/issues). If you are a developer with some robotics experience looking to hack on open source, check out the [contribution guidelines](CONTRIBUTING.md).
 
+Small documentation improvements are welcome too.
+
 ## Citation
 
 If you use Pink in your scientific works, please cite it *e.g.* as follows:
