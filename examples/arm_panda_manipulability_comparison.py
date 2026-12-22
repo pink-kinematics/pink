@@ -3,7 +3,7 @@
 #
 # /// script
 # dependencies = ["daqp", "loop-rate-limiters", "viser", "pin-pink",
-# "qpsolvers", "robot_descriptions"]
+# "pycollada", "qpsolvers", "robot_descriptions"]
 # ///
 
 """Manipulability comparison example: two Panda IK solutions side-by-side.
@@ -86,7 +86,7 @@ TARGET_POSES = [
 
 
 def interpolate_poses(pose_1: pin.SE3, pose_2: pin.SE3, t: float):
-    """Interpolate between two SE3 poses using linear translation and SLERP rotation.
+    """Interpolate poses with linear translation and SLERP rotation.
 
     Args:
         pose_1: Starting pose at t=0.
@@ -229,9 +229,10 @@ if __name__ == "__main__":
 
     ghost_color = [0.8, 0.8, 0.8, 0.5]  # gray with 50% opacity
 
-    def _patched_add_mesh_from_path(self, name, mesh_path, color):
+    def _patched_add_mesh_from_path(self, name, mesh_path, color, scale):
         """Load mesh and apply color override even for .dae files."""
         mesh = trimesh.load_mesh(mesh_path, force="mesh")
+        mesh.apply_scale(scale)
         return self.viewer.scene.add_mesh_simple(
             name,
             mesh.vertices,
@@ -597,9 +598,7 @@ if __name__ == "__main__":
 
     print("Starting manipulability comparison...")
     print("Drag the transform handle to move the end-effector target.")
-    print(
-        "Watch how the two robots diverge due to manipulability optimization.\n"
-    )
+    print("Watch how manipulability optimization changes the robot motion.\n")
 
     while True:
         if auto_driving:

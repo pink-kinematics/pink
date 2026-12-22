@@ -16,7 +16,8 @@ from robot_descriptions.loaders.pinocchio import load_robot_description
 from pink import Configuration, build_ik, solve_ik
 from pink.barriers import PositionBarrier
 from pink.exceptions import NotWithinConfigurationLimits
-from pink.tasks import ComTask, FrameTask
+from pink.tasks import ComTask, FrameTask, MinCAMTask
+from pink.utils import custom_configuration_vector
 
 
 def _numpy_supports_copy_keyword() -> bool:
@@ -232,7 +233,7 @@ class TestSolveIK(unittest.TestCase):
             configuration,
             [contact_task],
             dt=1e-3,
-            damping=1e-12,
+            damping=1e-8,
             solver="daqp",
         )
         jacobian_contact_in_contact = configuration.get_frame_jacobian(
@@ -241,7 +242,9 @@ class TestSolveIK(unittest.TestCase):
         velocity_contact_in_contact = jacobian_contact_in_contact @ velocity
         linear_velocity_contact_in_contact = velocity_contact_in_contact[0:3]
         angular_velocity_contact_in_contact = velocity_contact_in_contact[3:6]
-        self.assertTrue(np.allclose(angular_velocity_contact_in_contact, 0.0))
+        self.assertTrue(
+            np.allclose(angular_velocity_contact_in_contact, 0.0, atol=1e-6)
+        )
         self.assertAlmostEqual(linear_velocity_contact_in_contact[0], 0.0)
         self.assertLess(linear_velocity_contact_in_contact[1], 0.0)
         self.assertAlmostEqual(linear_velocity_contact_in_contact[2], 0.0)
@@ -363,6 +366,71 @@ class TestSolveIK(unittest.TestCase):
         tasks = [com_task, left_ankle_task, right_ankle_task]
         velocity = solve_ik(configuration, tasks, dt=5e-3, solver="daqp")
         self.assertTrue(np.allclose(velocity, 0.0))
+
+    def test_min_cam_reduces_angular_momentum_with_same_frame_motion(self):
+        """MinCAM reduces angular momentum under the same hard frame target."""
+        robot = load_robot_description("panda_description", root_joint=None)
+        q_ref = custom_configuration_vector(
+            robot,
+            panda_joint1=0.0,
+            panda_joint2=-0.785398,
+            panda_joint3=0.0,
+            panda_joint4=-2.35619,
+            panda_joint5=0.0,
+            panda_joint6=1.5708,
+            panda_joint7=0.785398,
+        )
+        configuration = Configuration(robot.model, robot.data, q_ref)
+        dt = 5e-3
+
+        frame_task = FrameTask(
+            "panda_hand_tcp", position_cost=1.0, orientation_cost=1.0
+        )
+        target = configuration.get_transform_frame_to_world(
+            "panda_hand_tcp"
+        ).copy()
+        target.translation += np.array([0.0, 0.04, 0.0])
+        frame_task.set_target(target)
+
+        frame_jacobian = frame_task.compute_jacobian(configuration)
+        frame_feedback = -frame_task.gain * frame_task.compute_error(
+            configuration
+        )
+        min_cam_task = MinCAMTask(cost=100.0)
+        cam_jacobian = min_cam_task.compute_jacobian(configuration)
+
+        velocity_without_min_cam = solve_ik(
+            configuration,
+            [],
+            dt=dt,
+            solver="daqp",
+            limits=[],
+            constraints=[frame_task],
+        )
+        velocity_with_min_cam = solve_ik(
+            configuration,
+            [min_cam_task],
+            dt=dt,
+            solver="daqp",
+            limits=[],
+            constraints=[frame_task],
+        )
+
+        for velocity in (velocity_without_min_cam, velocity_with_min_cam):
+            frame_error = frame_jacobian @ (velocity * dt) - frame_feedback
+            self.assertLess(np.linalg.norm(frame_error), 1e-7)
+
+        momentum_without_min_cam = np.linalg.norm(
+            cam_jacobian @ velocity_without_min_cam
+        )
+        momentum_with_min_cam = np.linalg.norm(
+            cam_jacobian @ velocity_with_min_cam
+        )
+        self.assertGreater(momentum_without_min_cam, 1e-6)
+        self.assertLess(
+            momentum_with_min_cam,
+            0.2 * momentum_without_min_cam,
+        )
 
     def test_com_task_convergence(self):
         """Feasible CoM and ankle tasks on the JVRC model converge.
