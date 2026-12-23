@@ -193,13 +193,24 @@ class SelfCollisionBarrier(Barrier):
             r1 = np.array(w1 - data.oMi[j1_id].translation)
             r2 = np.array(w2 - data.oMi[j2_id].translation)
 
-            # If division by zero is possible, then the points are practically
-            # collisind, jacobian is undefined. Set it to zero.
-            if np.allclose(w1, w2):
+            if not np.allclose(w1, w2):
+                # Normal vector between nearest points (n_1 in the notation
+                # above). The points swap sides when the bodies penetrate.
+                n = (w1 - w2) / np.linalg.norm(w1 - w2)
+                if dr.min_distance < 0.0:
+                    n = -n
+            elif np.isclose(np.linalg.norm(dr.normal), 1.0) and hasattr(
+                collision_data.distanceRequests[k], "enable_signed_distance"
+            ):
+                # The points coincide at contact. Use the normal from Coal,
+                # which goes from the first body to the second one. Its sign
+                # depends on the shapes before Coal 3, which is the version
+                # that added the attribute checked above.
+                n = -dr.normal
+            else:
+                # There is no usable normal, for instance between two meshes.
+                # Set jacobian to zero.
                 continue
-
-            # Normal vector betwee nearest points (n_1 in the notation above)
-            n = (w1 - w2) / np.linalg.norm(w1 - w2)
 
             # Calculate first two terms using first frame Jacobian
             J_1 = pin.getJointJacobian(
