@@ -16,7 +16,7 @@ from robot_descriptions.loaders.pinocchio import load_robot_description
 from pink import Configuration, build_ik, solve_ik
 from pink.barriers import PositionBarrier
 from pink.exceptions import NotWithinConfigurationLimits
-from pink.tasks import ComTask, FrameTask
+from pink.tasks import ComTask, FrameTask, JointVelocityTask
 
 
 def _numpy_supports_copy_keyword() -> bool:
@@ -245,6 +245,20 @@ class TestSolveIK(unittest.TestCase):
         self.assertAlmostEqual(linear_velocity_contact_in_contact[0], 0.0)
         self.assertLess(linear_velocity_contact_in_contact[1], 0.0)
         self.assertAlmostEqual(linear_velocity_contact_in_contact[2], 0.0)
+
+    def test_joint_velocity_task(self):
+        """Joint velocities match the target of a joint-velocity task."""
+        robot = load_robot_description(
+            "upkie_description", root_joint=pin.JointModelFreeFlyer()
+        )
+        configuration = Configuration(robot.model, robot.data, robot.q0)
+        target_v = np.array([0.1, -0.2, 0.3, -0.4, 0.5, -0.6])  # [rad/s]
+        dt = 5e-3  # [s]
+        task = JointVelocityTask(cost=1.0)
+        task.set_target(target_v, dt)
+        velocity = solve_ik(configuration, [task], dt=dt, solver="daqp")
+        self.assertTrue(np.allclose(velocity[:6], 0.0))
+        self.assertTrue(np.allclose(velocity[6:], target_v))
 
     def test_three_tasks_fulfilled(self):
         """No motion when all targets are reached."""

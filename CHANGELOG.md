@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Task: Fix sign of the `JointVelocityTask` error so that IK tracks the target velocity rather than its opposite
+
 ## [4.4.0] - 2026-09-09
 
 ### Added
