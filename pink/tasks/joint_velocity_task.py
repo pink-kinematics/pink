@@ -59,8 +59,8 @@ class JointVelocityTask(Task):
     def compute_error(self, configuration: Configuration) -> np.ndarray:
         r"""Compute the joint-velocity task error.
 
-        The task error is
-        :math:`e(q) = \Delta q_{\mathit{ref}} = v_{\mathit{ref}} \mathrm{d}t`.
+        The task error is :math:`e(q) = -\Delta q_{\mathit{ref}} =
+        -v_{\mathit{ref}} \mathrm{d}t`.
 
         Args:
             configuration: Robot configuration :math:`q`.
@@ -78,7 +78,7 @@ class JointVelocityTask(Task):
                 f"but the task expects nv={task_nv} "
                 f"({configuration.model.nv=}, {root_nv=})"
             )
-        return self.__target_Delta_q
+        return -self.__target_Delta_q
 
     def compute_jacobian(self, configuration: Configuration) -> np.ndarray:
         r"""Compute the joint-velocity task Jacobian.
@@ -91,7 +91,7 @@ class JointVelocityTask(Task):
 
             J(q) \Delta q = \Delta q
 
-        Combining this with :math:`e(q) = \Delta q_{ref}` and :math:`\alpha =
+        Combining this with :math:`e(q) = -\Delta q_{ref}` and :math:`\alpha =
         1`, we get an overall velocity-tracking task dynamics:
 
         .. math::
