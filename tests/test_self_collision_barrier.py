@@ -12,9 +12,10 @@ import numpy as np
 import pinocchio as pin
 from robot_descriptions.iiwa14_description import PACKAGE_PATH, REPOSITORY_PATH
 
-from pink import Configuration
+from pink import Configuration, solve_ik
 from pink.barriers import SelfCollisionBarrier
 from pink.exceptions import InvalidCollisionPairs, NegativeMinimumDistance
+from pink.tasks import PostureTask
 from pink.utils import process_collision_pairs
 
 
@@ -156,3 +157,90 @@ class TestSelfCollisionBarrier(unittest.TestCase):
         )
         for h_i in h:
             self.assertTrue(np.sum(distances < h_i) < barrier.dim)
+
+
+class TestSelfCollisionBarrierInCollision(unittest.TestCase):
+    """Test the barrier on a sphere that can go through another one."""
+
+    def setUp(self):
+        """Prepare a sphere translating in a plane next to a fixed one."""
+        urdf = """
+        <robot name="two_spheres">
+          <link name="fixed">
+            <collision>
+              <geometry><sphere radius="0.1"/></geometry>
+            </collision>
+          </link>
+          <link name="carriage"/>
+          <link name="moving">
+            <collision>
+              <geometry><sphere radius="0.1"/></geometry>
+            </collision>
+          </link>
+          <joint name="joint_x" type="prismatic">
+            <parent link="fixed"/>
+            <child link="carriage"/>
+            <axis xyz="1 0 0"/>
+            <limit lower="-1.0" upper="1.0" effort="1.0" velocity="1.0"/>
+          </joint>
+          <joint name="joint_y" type="prismatic">
+            <parent link="carriage"/>
+            <child link="moving"/>
+            <axis xyz="0 1 0"/>
+            <limit lower="-1.0" upper="1.0" effort="1.0" velocity="1.0"/>
+          </joint>
+        </robot>
+        """
+        self.model = pin.buildModelFromXML(urdf)
+        self.collision_model = pin.buildGeomFromUrdfString(
+            self.model, urdf, pin.GeometryType.COLLISION
+        )
+        self.collision_data = process_collision_pairs(
+            self.model, self.collision_model
+        )
+        # Unit vector from the fixed sphere to the moving one
+        self.direction = np.array([0.6, 0.8])
+
+    def get_configuration(self, distance: float) -> Configuration:
+        """Get the configuration for a signed distance between spheres."""
+        return Configuration(
+            self.model,
+            self.model.createData(),
+            (0.2 + distance) * self.direction,
+            collision_model=self.collision_model,
+            collision_data=self.collision_data,
+        )
+
+    def test_jacobian(self):
+        """Distance increases along the direction between sphere centers."""
+        barrier = SelfCollisionBarrier(n_collision_pairs=1, d_min=0.02)
+        for distance in [0.01, 1e-7, 0.0, -1e-7, -0.01]:
+            with self.subTest(distance=distance):
+                configuration = self.get_configuration(distance)
+                h = barrier.compute_barrier(configuration)
+                J = barrier.compute_jacobian(configuration)
+                np.testing.assert_allclose(h, [distance - 0.02], atol=1e-12)
+                np.testing.assert_allclose(J, [self.direction], atol=1e-6)
+
+    def test_recover_from_collision(self):
+        """Spheres in collision move apart until the minimum distance."""
+        barrier = SelfCollisionBarrier(
+            n_collision_pairs=1, gain=10.0, d_min=0.02
+        )
+        dt = 0.01  # [s]
+        for distance in [0.0, -1e-3, -0.01]:
+            with self.subTest(distance=distance):
+                configuration = self.get_configuration(distance)
+                task = PostureTask(cost=1.0)
+                task.set_target_from_configuration(configuration)
+                for _ in range(100):
+                    velocity = solve_ik(
+                        configuration,
+                        [task],
+                        dt,
+                        solver="daqp",
+                        barriers=[barrier],
+                    )
+                    configuration.integrate_inplace(velocity, dt)
+                h = barrier.compute_barrier(configuration)
+                self.assertAlmostEqual(h[0], 0.0, places=5)
