@@ -27,6 +27,8 @@ https://github.com/domrachev03/pink/assets/28687492/f30ba7a1-98a3-44cb-ab52-23f9
 
 A UR5 arm tracking a target that goes through a fixed obstacle. Obstacles are attached to the universe joint of the collision model, so that they don't add degrees of freedom to the problem.
 
+https://github.com/user-attachments/assets/d1098925-6545-4ebe-8e23-061f756a7b6f 
+
 | Task | Cost |
 |------|------|
 | End-effector | (10, 1) |
