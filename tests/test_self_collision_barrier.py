@@ -8,6 +8,11 @@
 import os
 import unittest
 
+try:
+    import coal
+except ImportError:  # Pinocchio < 3.5
+    import hppfcl as coal
+
 import numpy as np
 import pinocchio as pin
 from robot_descriptions.iiwa14_description import PACKAGE_PATH, REPOSITORY_PATH
@@ -156,3 +161,52 @@ class TestSelfCollisionBarrier(unittest.TestCase):
         )
         for h_i in h:
             self.assertTrue(np.sum(distances < h_i) < barrier.dim)
+
+    def test_world_fixed_obstacle(self):
+        """Check barrier values and Jacobian for a world-fixed obstacle."""
+        model = self.robot.model
+        obstacle_joint = 0  # universe
+        collision_model = pin.GeometryModel()
+        robot_sphere = collision_model.addGeometryObject(
+            pin.GeometryObject(
+                "robot_sphere",
+                model.njoints - 1,
+                pin.SE3.Identity(),
+                coal.Sphere(0.05),
+            )
+        )
+        obstacle = collision_model.addGeometryObject(
+            pin.GeometryObject(
+                "obstacle",
+                obstacle_joint,
+                pin.SE3(np.eye(3), np.array([0.6, 0.2, 0.5])),
+                coal.Sphere(0.1),
+            )
+        )
+        collision_model.addCollisionPair(
+            pin.CollisionPair(robot_sphere, obstacle)
+        )
+        q = np.array([0.1, 0.4, -0.2, -0.8, 0.3, 0.5, 0.1])
+        configuration = Configuration(
+            model,
+            model.createData(),
+            q,
+            collision_model=collision_model,
+            collision_data=collision_model.createData(),
+        )
+        barrier = SelfCollisionBarrier(n_collision_pairs=1, d_min=0.02)
+        self.assertGreater(barrier.compute_barrier(configuration)[0], 0.0)
+
+        J = barrier.compute_jacobian(configuration)
+        self.assertGreater(np.linalg.norm(J), 1e-2)
+        eps = 1e-6
+        J_finite = np.zeros_like(J)
+        for i in range(model.nv):
+            step = np.zeros(model.nv)
+            step[i] = eps
+            configuration.update(pin.integrate(model, q, step))
+            h_plus = barrier.compute_barrier(configuration)
+            configuration.update(pin.integrate(model, q, -step))
+            h_minus = barrier.compute_barrier(configuration)
+            J_finite[:, i] = (h_plus - h_minus) / (2 * eps)
+        np.testing.assert_allclose(J, J_finite, atol=1e-6)

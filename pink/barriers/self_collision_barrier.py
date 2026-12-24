@@ -39,6 +39,12 @@ class SelfCollisionBarrier(Barrier):
         number of all collision pairs. If the former is lower, then only the
         closest collision pairs will be considered.
 
+    Note:
+        This barrier also handles obstacles that are fixed in the world. Add
+        them to the collision model with the universe (joint 0) as parent
+        joint, then add collision pairs between them and robot geometries.
+        Such obstacles don't add degrees of freedom to the problem.
+
     Attributes:
         d_min: Minimum distance between collision pairs.
     """
