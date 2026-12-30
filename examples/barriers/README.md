@@ -3,6 +3,7 @@ Here we will have the examples of using barriers, please go over [this note](htt
 # Barrier Examples
 
 - [Arm: UR5](#arm-ur5): with joints and end effector limits
+- [Arm: UR5 with obstacles](#arm-ur5-with-obstacles): avoiding obstacles that are fixed in the world
 - [Quadruped: Go2](#go2-squat): Go 2 squatting with floating base position limits
 - [Dual Arms: Yumi](#yumi-end-effector-self-collision-avoidance): self-collision avoidance with spheres
 - [Dual Arms: Iiwa](#iiwa-whole-body-collision-avoidance): whole-body self-collision avoidance
@@ -21,6 +22,21 @@ https://github.com/domrachev03/pink/assets/28687492/f30ba7a1-98a3-44cb-ab52-23f9
 | Barrier | Gain |
 |------|------|
 | End-effector | $10^{2}$ |
+
+## Arm UR5 with obstacles
+
+A UR5 arm tracking a target that goes through a fixed obstacle. Obstacles are attached to the universe joint of the collision model, so that they don't add degrees of freedom to the problem.
+
+https://github.com/user-attachments/assets/d1098925-6545-4ebe-8e23-061f756a7b6f 
+
+| Task | Cost |
+|------|------|
+| End-effector | (10, 1) |
+| Posture | $10^{-3}$ |
+
+| Barrier | Gain |
+|------|------|
+| Self Collision Avoidance | $20$ |
 
 ## Go2 squat
 
