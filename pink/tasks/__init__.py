@@ -13,6 +13,7 @@ from .joint_velocity_task import JointVelocityTask
 from .linear_holonomic_task import LinearHolonomicTask
 from .low_acceleration_task import LowAccelerationTask
 from .manipulability_task import ManipulabilityTask
+from .min_cam_task import MinCAMTask
 from .omniwheel_task import OmniwheelTask
 from .posture_task import PostureTask
 from .relative_frame_task import RelativeFrameTask
@@ -28,6 +29,7 @@ __all__ = [
     "LinearHolonomicTask",
     "LowAccelerationTask",
     "ManipulabilityTask",
+    "MinCAMTask",
     "OmniwheelTask",
     "PostureTask",
     "RelativeFrameTask",

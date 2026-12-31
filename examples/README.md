@@ -8,6 +8,7 @@ The following examples include *tasks* and *limits*:
 - [Humanoid: Draco 3](#humanoid-draco-3)
 - [Inverse kinematics of a UR10 arm](#inverse-kinematics-of-a-ur10-arm)
 - [Manipulability](#manipulability)
+- [Centroidal angular momentum](#centroidal-angular-momentum)
 - [Mobile: Stretch](#mobile-stretch)
 - [Wheeled biped: Upkie](#wheeled-biped-upkie)
 
@@ -80,6 +81,10 @@ Two examples demonstrate the `ManipulabilityTask`:
 
 - **Planar 2-DOF**: A simple planar robot arm moving in the XY-plane, with interactive Viser sliders to tune manipulability rate and damping in real-time.
 - **Panda comparison**: Side-by-side comparison of two Panda arms tracking the same end-effector target: one with `ManipulabilityTask` optimization (full opacity) and one without (gray, 50% opacity).
+
+## Centroidal angular momentum
+
+Run `PYTHONPATH="$PWD" uv run --script examples/humanoid_jvrc_min_cam_bimanual_bar.py` to compare two JVRC-1 humanoids moving a shared virtual bar up and down in front of the body. Hard constraints keep both wrist frames at matching bar-relative poses. Soft tasks track both initial foot poses, the pelvis pose, and the torso and neck orientations. The colored robot also uses `MinCAMTask`. The plots show the norm of centroidal angular momentum, combined bimanual wrist position and orientation errors, torso orientation deviation, and IK solve time. This is a kinematic comparison and does not simulate support forces or demonstrate balance stability.
 
 ## Mobile: Stretch
 
